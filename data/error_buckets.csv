@@ -1,0 +1,8 @@
+error_type,step,step_name,label,customer_sees_today,owner,fix_path,contact_rate_pct,minutes_per_contact
+sms_not_sent,2,SMS or OTP sent,SIM or SMS not sent,"""No SIM present"" or nothing happens",Device binding (app team),Check SIM and SMS permission before the step and say which SIM to pick,30,6
+connection_lost,2,SMS or OTP sent,Connection lost,"""Connection lost""",App platform,Retry on the same screen and say whether Wi-Fi or mobile data failed,10,5
+verify_failed,3,Verified,SMS sent but verification failed,"""Verification failed, retry""",SMS gateway and device binding,Alert on gateway delay by hour and widen the verification window,35,7
+code_expired,3,Verified,Code expired or arrived late,"""OTP expired""",SMS gateway vendor,Show the code's time left and a one-tap resend,15,5
+reactivate_loop,4,Session started,Asked to reactivate,"""Please reactivate the app""",Authentication backend,Keep the device binding across app updates and log the error code,45,9
+something_wrong,4,Session started,"""Something went wrong""","""Something went wrong""",Backend APIs and monitoring,Show the error code and a next step; move batch jobs out of the midnight window,30,6
+crash_after_login,4,Session started,App crashes after login,The app closes,iOS and Android app teams,Triage crashes by device and app version; fix the home screen load,25,6

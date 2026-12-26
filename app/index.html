@@ -1,24 +1,270 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Where iMobile login breaks: a failure funnel audit by step, hour and error type</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root { --page: #f0f2f5; --panel: #fff; --text: #1c1e21; --text-2: #65676b; --line: #e4e6eb; --blue: #0866ff; }
+    /* Hub design master (templates/design/tokens.css); accent set to ICICI maroon. */
+    :root {
+      --font: "Figtree", -apple-system, "Segoe UI", Arial, sans-serif;
+      --bg: #f1f4f7; --surface: #fff; --surface-2: #e9eef2; --line: rgba(5, 54, 89, .1); --line-strong: #ccd3db;
+      --text: #0a1317; --text-2: #445564; --text-3: #5f6f7d;
+      --accent: #9b2430; --accent-ink: #fff; --accent-soft: #f8e6e7;
+      --pos: #0d7a24; --pos-soft: #dff2e3; --warn: #753f07; --warn-soft: #fbf0d0; --neg: #b3112e; --neg-soft: #fbe3e6;
+      --blue: #0057b8; --blue-soft: #e3eefb;
+      --track: #e1e6eb; --focus: #0064e0; --heat: 155, 36, 48;
+      --stage: #0a1317; --on-stage: #fff; --on-stage-2: rgba(255, 255, 255, .64); --stage-line: rgba(255, 255, 255, .14); --stage-accent: #f6a35c;
+      --shadow-low: 0 1px 1px rgba(0, 0, 0, .1), 0 2px 8px rgba(0, 0, 0, .1);
+      --shadow-med: 0 1px 2px rgba(0, 0, 0, .1), 0 2px 12px rgba(0, 0, 0, .1);
+      --shadow-high: 0 2px 2px rgba(0, 0, 0, .1), 0 8px 24px rgba(0, 0, 0, .1);
+      --shadow-device: 0 12px 24px rgba(0, 0, 0, .2), 0 40px 80px rgba(0, 0, 0, .35);
+      --r-inner: 8px; --r-el: 12px; --r-con: 16px;
+      --panel: var(--surface); --bar-dark: #26303d;
+      /* the phone keeps the iMobile look in both themes: maroon bar, orange highlight */
+      --ic: #9b2430; --ic-orange: #f37021; --ic-soft: #fdf0e7; --app-bg: #f4f4f6; --app-text: #1f2328; --app-text-2: #5b6168; --app-line: #e5e6ea;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #111112; --surface: #1f1f22; --surface-2: #28292c; --line: rgba(242, 244, 246, .1); --line-strong: #494d53;
+      --text: #dfe2e5; --text-2: #b0b5bb; --text-3: #8f959d;
+      --accent: #f08a93; --accent-ink: #2a0a0d; --accent-soft: #3a1c1f;
+      --pos: #5cc08f; --pos-soft: #16291e; --warn: #f2c00b; --warn-soft: #2e2711; --neg: #ff8a93; --neg-soft: #3a1d20;
+      --blue: #8cbcff; --blue-soft: #172a45;
+      --track: #2c2e33; --focus: #3e9efb; --bar-dark: #000; --heat: 240, 138, 147;
+      --stage: #000; --shadow-low: 0 1px 1px rgba(0, 0, 0, .2), 0 2px 8px rgba(0, 0, 0, .2);
+      --shadow-med: 0 1px 2px rgba(0, 0, 0, .2), 0 2px 12px rgba(0, 0, 0, .2);
+    }
     * { box-sizing: border-box; }
-    body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: var(--text); background: var(--page); }
-    header, main, footer { max-width: 960px; margin: 0 auto; padding: 0 20px; }
-    header { display: flex; align-items: center; gap: 12px; padding-top: 24px; }
-    h1 { font-size: 22px; margin: 0; flex: 1; }
-    .panel { background: var(--panel); border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.12); padding: 20px; margin: 16px 0; }
-    .btn { border: 0; border-radius: 6px; padding: 8px 12px; font: 600 14px system-ui, sans-serif; background: var(--line); cursor: pointer; }
-    .btn-blue { background: var(--blue); color: #fff; }
-    footer { color: var(--text-2); font-size: 13px; padding-bottom: 32px; }
-    dialog { border: 0; border-radius: 10px; padding: 24px; width: min(440px, calc(100vw - 32px)); max-width: none; box-sizing: border-box; box-shadow: 0 8px 30px rgba(0,0,0,.2); }
-    dialog dt { font-weight: 600; margin-top: 10px; } dialog dd { margin: 2px 0 0; color: var(--text-2); }
-    :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/20px var(--font); }
+    button, select, input { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    .num, td.n, th.n { font-variant-numeric: tabular-nums; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
+    h2 { font-size: 17px; line-height: 24px; font-weight: 600; margin: 0 0 12px; }
+
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+    .topbar .wrap { display: flex; align-items: center; gap: 12px; min-height: 60px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+    .mark { width: 24px; height: 24px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; flex: none; }
+    .topbar h1 { font-size: 17px; line-height: 24px; font-weight: 600; margin: 0; }
+    .topbar .sub { color: var(--text-2); font-size: 12px; padding-left: 12px; border-left: 1px solid var(--line-strong); }
+    .topbar .actions { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .btn { border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r-inner); height: 36px; padding: 0 16px; cursor: pointer; font-size: 14px; font-weight: 500; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+    .btn:hover { background: var(--surface-2); }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .15); }
+    .btn-accent:hover { background: var(--accent); filter: brightness(1.06); }
+
+    .switch { position: relative; width: 32px; height: 18px; border-radius: 9px; border: 0; padding: 0; background: var(--line-strong); cursor: pointer; flex: none; }
+    .switch .knob { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
+    @media (prefers-reduced-motion: no-preference) { .switch .knob { transition: transform .175s cubic-bezier(.24, 1, .4, 1); } }
+    .switch[aria-checked="true"] { background: var(--accent); }
+    .switch[aria-checked="true"] .knob { transform: translateX(14px); }
+    .theme { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+
+    /* the stage: the one dark band */
+    .stage { background: var(--stage); color: var(--on-stage); }
+    .stage .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 640px); gap: 48px; align-items: center; padding-top: 56px; padding-bottom: 56px; }
+    .kicker { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 20px; padding: 4px 12px; border: 1px solid var(--stage-line); border-radius: 99px; font-size: 12px; color: var(--on-stage-2); }
+    .kicker::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--stage-accent); flex: none; }
+    .headline { font-size: 40px; line-height: 50px; font-weight: 400; letter-spacing: -.02em; margin: 0 0 24px; max-width: 560px; min-height: 100px; }
+    .stat { display: flex; align-items: center; gap: 14px; margin: 0; }
+    .stat b { font-size: 42px; line-height: 52px; font-weight: 400; letter-spacing: -.02em; color: var(--stage-accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .stat span { font-size: 14px; color: var(--on-stage); font-weight: 500; }
+    .stat small { display: block; font-size: 12px; color: var(--on-stage-2); font-weight: 400; }
+
+    .story { background: var(--surface); color: var(--text); border-radius: var(--r-con); box-shadow: var(--shadow-med); padding: 20px 24px; display: grid; gap: 16px; }
+    .flow-row { display: grid; grid-template-columns: 56px 1fr; gap: 8px; align-items: start; }
+    .flow-row + .flow-row { border-top: 1px solid var(--line); padding-top: 16px; }
+    .flow-label { font-size: 12px; font-weight: 700; color: var(--text-2); padding-top: 4px; }
+    .flow-label.fix { color: var(--pos); }
+    .flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; row-gap: 12px; }
+    .flow li { position: relative; padding: 30px 12px 0 0; font-size: 12px; line-height: 16px; font-weight: 500; flex: 1 1 0; min-width: 84px; max-width: 150px; }
+    .flow li::before { content: ""; position: absolute; top: 0; left: 0; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--surface); z-index: 1; }
+    .flow li::after { content: ""; position: absolute; top: 11px; left: 30px; right: 6px; height: 2px; border-radius: 1px; background: var(--line-strong); }
+    .flow li:last-child::after { display: none; }
+    .flow li.bad { color: var(--neg); } .flow li.bad::before { border-color: var(--neg); background: var(--neg-soft); }
+    .flow li.bad::after { background: var(--neg); opacity: .5; }
+    .flow li.new { font-weight: 700; } .flow li.new::before { background: var(--text); border-color: var(--text); }
+    .flow li.good { color: var(--pos); font-weight: 700; } .flow li.good::before { background: var(--pos); border-color: var(--pos); }
+    .flow-note { margin: 0 0 0 64px; font-size: 12px; color: var(--text-2); min-height: 32px; }
+
+    .switchbar { display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; padding: 32px 0 24px; }
+    .viewswitch { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; box-shadow: var(--shadow-low); }
+    .viewswitch .side { color: var(--text-2); cursor: pointer; white-space: nowrap; }
+    .viewswitch .side.on { color: var(--text); font-weight: 700; }
+    .live { margin: 0; font-size: 13px; color: var(--text-2); display: flex; align-items: center; gap: 8px; }
+    .live b { color: var(--text); font-weight: 700; white-space: nowrap; }
+    .live-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #0d8626; box-shadow: 0 0 0 4px var(--pos-soft); }
+    main.wrap { padding-bottom: 64px; }
+    .side-tag { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 2px 10px; margin-bottom: 8px; background: var(--accent-soft); color: var(--accent); }
+    [data-theme="dark"] .side-tag { color: var(--text); }
+    .team .side-tag { background: var(--surface-2); color: var(--text); }
+
+    /* customer side: phone first, controls beside it */
+    .cust:not([hidden]) { display: grid; grid-template-columns: 376px minmax(0, 520px); gap: 56px; align-items: start; }
+    .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-inner); overflow: hidden; background: var(--surface); }
+    .seg input { position: absolute; opacity: 0; pointer-events: none; }
+    .seg label { padding: 7px 14px; cursor: pointer; font-size: 14px; font-weight: 500; border-left: 1px solid var(--line-strong); }
+    .seg label:first-of-type { border-left: 0; }
+    .seg input:checked + label { background: var(--accent); color: var(--accent-ink); }
+    .seg input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: -2px; }
+    .howto { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-el); box-shadow: var(--shadow-low); padding: 14px 16px 14px 64px; min-height: 84px; font-size: 15px; font-weight: 500; margin: 16px 0; }
+    .howto::before { content: ""; position: absolute; left: 16px; top: 14px; width: 36px; height: 36px; border-radius: 9px; background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='20' x='5' y='2' rx='2' ry='2'/%3E%3Cpath d='M12 18h.01'/%3E%3C/svg%3E") center / 18px no-repeat; }
+    .howto b { display: block; font-size: 12px; color: var(--accent); font-weight: 700; margin-bottom: 2px; }
+    .timeline { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+    .timeline li { display: grid; grid-template-columns: 24px 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--text-2); }
+    .timeline li i { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line-strong); }
+    .timeline li.done { color: var(--text); } .timeline li.done i { background: var(--text); border-color: var(--text); }
+    .timeline li.bad { color: var(--neg); } .timeline li.bad i { background: var(--neg-soft); border-color: var(--neg); }
+    .timeline li.good { color: var(--pos); font-weight: 700; } .timeline li.good i { background: var(--pos); border-color: var(--pos); }
+    .facts { margin: 16px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .facts div { border: 1px solid var(--line); border-radius: var(--r-inner); padding: 10px 12px; background: var(--surface); }
+    .facts b { display: block; font-size: 20px; line-height: 28px; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .facts span { font-size: 12px; color: var(--text-2); }
+    .row-btns { display: flex; gap: 12px; margin-top: 16px; }
+
+    .phone { position: relative; width: 360px; height: 720px; border: 8px solid #0d0d0f; border-radius: 36px; overflow: hidden; display: flex; flex-direction: column; background: var(--app-bg); color: var(--app-text); box-shadow: var(--shadow-device); order: -1; }
+    .phone > * { flex-shrink: 0; }
+    .ph-status { display: flex; justify-content: space-between; padding: 8px 20px 4px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--ic); color: #fff; }
+    .appbar { display: flex; align-items: center; gap: 10px; padding: 10px 16px 12px; background: var(--ic); color: #fff; border-bottom: 3px solid var(--ic-orange); }
+    .appbar b { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+    .appbar span { margin-left: auto; font-size: 12px; opacity: .85; }
+    .ph-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .screen { padding: 14px 12px; display: grid; gap: 12px; align-content: start; }
+    .acard { background: #fff; border-radius: 12px; padding: 14px; display: grid; gap: 8px; }
+    .acard h3 { margin: 0; font-size: 17px; line-height: 22px; font-weight: 700; }
+    .acard p { margin: 0; font-size: 13px; line-height: 18px; color: var(--app-text-2); }
+    .who { display: flex; gap: 12px; align-items: center; }
+    .avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--ic-soft); color: var(--ic); display: grid; place-items: center; flex: none; }
+    .who b { display: block; font-size: 15px; } .who span { font-size: 12px; color: var(--app-text-2); }
+    .kv { display: flex; justify-content: space-between; font-size: 13px; padding-top: 8px; border-top: 1px solid var(--app-line); }
+    .kv b { font-weight: 600; }
+    .abtn { border: 0; border-radius: 8px; padding: 12px; font-size: 15px; font-weight: 700; background: var(--ic); color: #fff; cursor: pointer; width: 100%; }
+    .abtn.ghost { background: #fff; color: var(--ic); border: 1.5px solid var(--ic); }
+    .phone :focus-visible { outline: 2px solid var(--ic-orange); outline-offset: 2px; }
+    .status { border-radius: 12px; padding: 14px; display: grid; gap: 8px; background: #fff; }
+    .status strong { font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .status p { margin: 0; font-size: 13px; line-height: 18px; color: var(--app-text-2); }
+    .status small { font-size: 11px; color: var(--app-text-2); }
+    .st-warn { border: 1.5px solid #e9af08; } .st-warn strong { color: #6b3d00; }
+    .st-ok { border: 1.5px solid #0d8626; } .st-ok strong { color: #0d7a24; }
+    .st-bad { border: 1.5px solid #c4182f; } .st-bad strong { color: #a3141f; }
+    .review { border: 1.5px dashed #a3141f; }
+    .ph-more { padding: 0 12px 16px; display: grid; gap: 10px; }
+    .ph-card { background: #fff; border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 18px; display: grid; gap: 8px; }
+    .ph-card h4 { margin: 0; font-size: 14px; font-weight: 700; }
+    .ph-li { display: flex; justify-content: space-between; gap: 12px; }
+    .ph-li + .ph-li { border-top: 1px solid var(--app-line); padding-top: 8px; }
+    .ph-li span:last-child { color: var(--app-text-2); font-size: 12px; text-align: right; }
+    @media (prefers-reduced-motion: no-preference) { .pulse { animation: nudge 1.6s ease-in-out infinite; } }
+    @keyframes nudge { 0%, 100% { box-shadow: 0 0 0 0 rgba(155, 36, 48, .5); } 50% { box-shadow: 0 0 0 6px rgba(155, 36, 48, 0); } }
+
+    /* team side: flat cards with a border and dark "internal" title bars */
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-con); overflow: hidden; }
+    .panel + .panel, .two { margin-top: 16px; }
+    .panel-bar { background: var(--bar-dark); color: #fff; padding: 10px 18px; font-weight: 700; font-size: 14px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .panel-bar span { font-weight: 400; opacity: .8; }
+    .panel-body { padding: 18px; }
+    .src-note { margin: 0 0 16px; padding: 8px 12px; background: var(--blue-soft); color: var(--text); border-radius: var(--r-inner); font-size: 13px; min-height: 52px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-end; margin-bottom: 16px; }
+    .lbl { font-weight: 700; font-size: 13px; margin-bottom: 6px; display: block; }
+    select { height: 36px; padding: 0 8px; border-radius: var(--r-inner); border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); max-width: 100%; }
+    input[type=range] { width: 220px; max-width: 100%; accent-color: var(--accent); }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+    .kpi { padding: 12px 12px 12px 0; min-width: 0; }
+    .kpi + .kpi { padding-left: 14px; border-left: 1px solid var(--line); }
+    .kpi .label { font-size: 12px; color: var(--text-2); }
+    .kpi b { display: block; font-size: 24px; line-height: 32px; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .kpi small { display: block; font-size: 12px; color: var(--text-2); min-height: 32px; }
+    .down { color: var(--neg); } .up { color: var(--pos); }
+    .funnel { display: grid; gap: 8px; }
+    .fstep { display: grid; grid-template-columns: 130px minmax(0, 1fr) 150px; gap: 12px; align-items: center; font-size: 13px; }
+    .fbar { height: 24px; background: var(--track); border-radius: 6px; overflow: hidden; }
+    .fbar i { display: block; height: 100%; background: var(--accent); border-radius: 6px; }
+    .fstep .fdrop { color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .fstep .fdrop b { color: var(--text); font-weight: 600; }
+    .fstep.worst .fdrop b { color: var(--neg); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; font-size: 12px; font-weight: 700; color: var(--text-2); padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    td.n, th.n { text-align: right; white-space: nowrap; }
+    td small { display: block; color: var(--text-2); font-size: 12px; }
+    .heat th.m, .heat td.c { text-align: center; padding: 4px 2px; min-width: 52px; }
+    .heat td.theme { white-space: nowrap; font-weight: 500; position: sticky; left: 0; background: var(--surface); z-index: 1; padding-right: 12px; }
+    .heat th:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+    .cell { width: 100%; min-width: 46px; height: 34px; border: 0; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text); background: rgba(var(--heat), var(--a, 0)); }
+    .cell.hi { color: #fff; } [data-theme="dark"] .cell.hi { color: #2a0a0d; }
+    .cell.sel { outline: 2px solid var(--text); outline-offset: 1px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text-2); margin-top: 10px; }
+    .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -3px; margin-right: 6px; }
+    .detail { margin-top: 16px; border: 1px solid var(--line); border-radius: var(--r-el); padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px; min-height: 180px; }
+    .detail h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+    .detail dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; }
+    .detail dt { color: var(--text-2); } .detail dd { margin: 0; }
+    .quotes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .quotes li { border-left: 3px solid var(--line-strong); padding: 2px 0 2px 12px; font-size: 13px; }
+    .quotes li p { margin: 0 0 2px; }
+    .quotes .meta { font-size: 12px; color: var(--text-2); }
+    .badge { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 4px; padding: 1px 8px; white-space: nowrap; }
+    .b-neg { background: var(--neg-soft); color: var(--neg); }
+    .b-pos { background: var(--pos-soft); color: var(--pos); }
+    .b-flat { background: var(--surface-2); color: var(--text-2); font-weight: 500; }
+    .b-warn { background: var(--warn-soft); color: var(--warn); }
+    .rank { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface-2); font-size: 12px; font-weight: 700; }
+    tr.top .rank { background: var(--accent); color: var(--accent-ink); }
+    .dip { display: grid; gap: 6px; margin-top: 4px; }
+    .drow { display: grid; grid-template-columns: 210px minmax(0, 1fr) 64px; gap: 10px; align-items: center; font-size: 13px; }
+    .dtrack { position: relative; height: 18px; }
+    .dtrack::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--line-strong); }
+    .dtrack i { position: absolute; top: 2px; height: 14px; border-radius: 3px; }
+    .dtrack i.worse { left: 50%; background: var(--neg); }
+    .dtrack i.better { right: 50%; background: var(--pos); }
+    .drow .n { text-align: right; font-variant-numeric: tabular-nums; }
+    .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+    .two .panel + .panel { margin-top: 0; }
+    .sub { color: var(--text-2); font-size: 12px; }
+    .line { margin: 12px 0 0; font-size: 13px; color: var(--text-2); }
+    .line b { color: var(--text); }
+    .verify p { margin: 0 0 8px; font-size: 14px; color: var(--text-2); }
+    .verify ul { margin: 0; padding-left: 18px; font-size: 14px; }
+    .verify li { margin-bottom: 4px; }
+    .verify a { color: var(--accent); font-weight: 700; }
+    dialog { background: var(--surface); color: var(--text); border: 0; border-radius: var(--r-con); padding: 24px; width: min(440px, calc(100vw - 32px)); max-width: none; box-shadow: var(--shadow-high); }
+    dialog dt { font-weight: 700; margin-top: 10px; } dialog dd { margin: 2px 0 0; color: var(--text-2); }
+
+    @media (max-width: 1060px) { .stage .wrap { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 40px; padding-bottom: 40px; } .headline { font-size: 30px; line-height: 38px; min-height: 0; } }
+    @media (max-width: 960px) { .cust:not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 24px; } .phone { margin: 0 auto; } .two, .detail { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 760px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi:nth-child(3) { padding-left: 0; border-left: 0; }
+      .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
+      .hide-sm { display: none; }
+      .fstep { grid-template-columns: 96px minmax(0, 1fr); }
+      .fstep .fdrop { grid-column: 2; }
+      .drow { grid-template-columns: 120px minmax(0, 1fr) 52px; }
+    }
+    @media (max-width: 600px) {
+      .wrap { padding: 0 12px; }
+      .topbar .sub { display: none; }
+      .topbar .actions { margin-left: 0; }
+      .stat b { font-size: 34px; line-height: 42px; }
+      .story { padding: 16px; }
+      .flow-row { grid-template-columns: 1fr; }
+      .flow-note { margin-left: 0; }
+      .flow li { min-width: 0; padding-right: 6px; font-size: 11px; line-height: 14px; overflow-wrap: anywhere; }
+      .flow li::after { left: 28px; right: 2px; }
+      .phone { width: 100%; max-width: 360px; height: 680px; }
+      .panel-body { padding: 12px; }
+      .viewswitch { gap: 8px; padding: 8px 12px; } .viewswitch .side { font-size: 13px; }
+      .seg label { padding: 7px 10px; }
+      .facts { grid-template-columns: minmax(0, 1fr); }
+    }
   </style>
   <script>
     // Live site only (*.vercel.app): the data comes from /api/data and usage goes to PostHog. Locally and in
@@ -40,44 +286,455 @@
       };
       document.head.append(s);
     }
+    // Theme before first paint: light unless the visitor chose dark.
+    document.documentElement.dataset.theme = localStorage.getItem("theme") === "dark" ? "dark" : "light";
   </script>
 </head>
 <body>
-  <header>
-    <h1>Where iMobile login breaks: a failure funnel audit by step, hour and error type</h1>
-    <button class="btn" id="about">About</button>
-    <button class="btn btn-blue" id="g-start">Guide me</button>
+  <header class="topbar">
+    <div class="wrap">
+      <span class="mark" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></span>
+      <h1>Login failure funnel</h1>
+      <span class="sub">Prototype for ICICI Bank iMobile, synthetic login data and public reviews</span>
+      <div class="actions">
+        <span class="theme">Dark theme <button class="switch" id="themetoggle" role="switch" aria-checked="false" aria-label="Dark theme"><span class="knob"></span></button></span>
+        <button class="btn btn-accent" id="g-start">Guide me</button>
+        <button class="btn" id="about">About</button>
+      </div>
+    </div>
   </header>
-  <main>
-    <section class="panel" id="app">
-      <!-- The prototype: one screen, real inputs that recompute results from the data in this folder. -->
+
+  <section class="stage" aria-label="The finding">
+    <div class="wrap">
+      <div>
+        <p class="kicker" id="kicker">iMobile login attempts, synthetic sample, 5 weeks</p>
+        <p class="headline" id="headline">Login success dipped this week. One error at one time of day explains most of it.</p>
+        <p class="stat"><b id="stat-n">–</b><span id="stat-t">points of login success lost this week<small>synthetic sample</small></span></p>
+      </div>
+      <section class="story" aria-label="The problem and the fix">
+        <div class="flow-row">
+          <span class="flow-label">Today</span>
+          <ol class="flow">
+            <li>Login started</li><li>SMS sent</li><li class="bad">Vague error</li><li class="bad">Retry, same error</li><li class="bad">Gives up, calls care</li>
+          </ol>
+        </div>
+        <div class="flow-row">
+          <span class="flow-label fix">Fix</span>
+          <ol class="flow">
+            <li>Login started</li><li>SMS sent</li><li class="new">Error named and owned</li><li class="new">Team staffed for the bad hours</li><li class="good">Customer gets in</li>
+          </ol>
+        </div>
+        <p class="flow-note" id="flow-note"></p>
+      </section>
+    </div>
+  </section>
+
+  <div class="wrap switchbar">
+    <div class="viewswitch">
+      <span class="side side-c on" data-view="cust">Customer view</span>
+      <button class="switch" id="viewtoggle" role="switch" aria-checked="false" aria-label="Show the ICICI Bank team view"><span class="knob"></span></button>
+      <span class="side side-t" data-view="team">ICICI Bank team view</span>
+    </div>
+    <p class="live"><span class="live-dot" aria-hidden="true"></span><b>Live prototype</b> <span id="live-hint">A customer logs in after an app update, at 8:42 pm. Try both versions.</span></p>
+  </div>
+
+  <main class="wrap">
+    <section class="cust" id="cust" aria-labelledby="cust-title">
+      <div>
+        <span class="side-tag">Customer view</span>
+        <h2 id="cust-title">Verifying the phone after an app update, at 8:42 pm</h2>
+        <div class="seg" role="radiogroup" aria-label="Version of the app">
+          <input type="radio" name="mode" id="m-today" value="today"><label for="m-today">Today's app</label>
+          <input type="radio" name="mode" id="m-fix" value="fix" checked><label for="m-fix">With named errors</label>
+        </div>
+        <div class="howto" id="howto" aria-live="polite"></div>
+        <ol class="timeline" id="timeline"></ol>
+        <div class="facts" id="facts"></div>
+        <div class="row-btns"><button class="btn" id="restart">Start over</button></div>
+      </div>
+      <div class="phone">
+        <div class="ph-status" aria-hidden="true"><span>8:42</span><span>4G 64%</span></div>
+        <div class="appbar"><b>ICICI Bank</b><span>iMobile</span></div>
+        <div class="ph-scroll">
+          <div class="screen" id="screen" aria-live="polite"></div>
+          <div class="ph-more" aria-hidden="true">
+            <div class="ph-card"><h4>SmartLock</h4><div class="ph-li"><span>Net banking, UPI and cards</span><span>Lock in one swipe</span></div></div>
+            <div class="ph-card"><h4>Need help?</h4><div class="ph-li"><span>iPal chatbot</span><span>24x7</span></div><div class="ph-li"><span>Customer care</span><span>Call</span></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="team" id="team" aria-labelledby="sc-title" hidden>
+      <span class="side-tag">ICICI Bank team view</span>
+      <div class="panel">
+        <div class="panel-bar">Login funnel scorecard <span id="updated">internal</span></div>
+        <div class="panel-body">
+          <h2 id="sc-title">Where login breaks, by step</h2>
+          <p class="src-note" id="src-note">Synthetic login attempts.</p>
+          <div class="controls">
+            <div><label class="lbl" for="week">Week</label><select id="week"></select></div>
+            <div><label class="lbl" for="platform">Platform</label>
+              <select id="platform"><option value="all">Android and iOS</option><option value="android">Android</option><option value="ios">iOS</option></select></div>
+          </div>
+          <div class="kpis">
+            <div class="kpi"><div class="label">Login success</div><b id="k-succ">–</b><small id="k-succ-s"></small></div>
+            <div class="kpi"><div class="label">Recovered in the same session</div><b id="k-rec">–</b><small id="k-rec-s"></small></div>
+            <div class="kpi"><div class="label">Median time to recover</div><b id="k-med">–</b><small id="k-med-s"></small></div>
+            <div class="kpi"><div class="label">Support contacts per 1,000 failed attempts</div><b id="k-con">–</b><small id="k-con-s"></small></div>
+          </div>
+          <div class="funnel" id="funnel" aria-label="Login funnel by step"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-bar">Why it moved <span id="dip-title">week on week</span></div>
+        <div class="panel-body">
+          <div class="dip" id="dip"></div>
+          <p class="line" id="dip-line"></p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-bar">Failures by hour and error type <span>failed attempts per 1,000 attempts</span></div>
+        <div class="panel-body">
+          <div class="table-wrap">
+            <table class="heat"><thead id="heat-head"></thead><tbody id="heat-rows"></tbody></table>
+          </div>
+          <div class="legend"><span><i style="background:rgba(var(--heat),.5)"></i>Darker: more failures for every 1,000 attempts in those hours (IST)</span><span>Tap a cell for its owner, fix and review wording</span></div>
+          <div class="detail" id="detail" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-bar">Failure buckets, ranked <span>owner and cost</span></div>
+        <div class="panel-body">
+          <div class="controls">
+            <div><label class="lbl" for="rankby">Rank by</label>
+              <select id="rankby"><option value="hours">Support hours</option><option value="gave_up">Customers who gave up</option><option value="failed_attempts">Failed attempts</option></select></div>
+            <div><label class="lbl" for="rate">Contact rate: <span id="rate-v">100</span>% of the assumption</label>
+              <input type="range" id="rate" min="50" max="200" step="10" value="100"></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Error</th><th class="n">Share of failures</th><th class="n hide-sm">Recovered</th><th class="n hide-sm">Gave up</th><th class="n">Contacts</th><th class="n">Support hours</th><th class="hide-sm">Owner</th></tr></thead>
+              <tbody id="bucket-rows"></tbody>
+            </table>
+          </div>
+          <p class="line" id="scale-line"></p>
+        </div>
+      </div>
+
+      <div class="two">
+        <div class="panel">
+          <div class="panel-bar">Watch tomorrow <span id="watch-date">spike model</span></div>
+          <div class="panel-body">
+            <table>
+              <thead><tr><th>Hours</th><th>Error</th><th class="n">Chance of a spike</th></tr></thead>
+              <tbody id="watch-rows"></tbody>
+            </table>
+            <table style="margin-top:14px">
+              <thead><tr><th>Held-out week</th><th class="n">Spikes caught</th><th class="n">False flags</th></tr></thead>
+              <tbody id="model-rows"></tbody>
+            </table>
+            <p class="line" id="model-line"></p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-bar">Reality check: public reviews <span>App Store India, 1 and 2 stars</span></div>
+          <div class="panel-body">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Login problem in the review</th><th class="n">iMobile</th><th class="n">HDFC Bank</th><th class="n">Axis Mobile</th></tr></thead>
+                <tbody id="review-rows"></tbody>
+              </table>
+            </div>
+            <p class="line" id="review-line"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-bar">Check the numbers <span>source</span></div>
+        <div class="panel-body verify">
+          <p>Every number on this screen comes from these SQL queries over the CSV files.</p>
+          <ul>
+            <li><a href="https://github.com/Aditya2705gupta/icici-bank-ltd-where-imobile-login-breaks-a-failure-fun/blob/main/sql/queries.sql#L7-L31" target="_blank" rel="noopener">Session KPIs SQL</a> (login success, recovery, median time) and <a href="https://github.com/Aditya2705gupta/icici-bank-ltd-where-imobile-login-breaks-a-failure-fun/blob/main/sql/queries.sql#L33-L54" target="_blank" rel="noopener">funnel by step SQL</a></li>
+            <li><a href="https://github.com/Aditya2705gupta/icici-bank-ltd-where-imobile-login-breaks-a-failure-fun/blob/main/sql/queries.sql#L116-L145" target="_blank" rel="noopener">Week-on-week split SQL</a> and <a href="https://github.com/Aditya2705gupta/icici-bank-ltd-where-imobile-login-breaks-a-failure-fun/blob/main/sql/queries.sql#L56-L81" target="_blank" rel="noopener">failures by hour SQL</a></li>
+            <li><a href="https://github.com/Aditya2705gupta/icici-bank-ltd-where-imobile-login-breaks-a-failure-fun/blob/main/sql/queries.sql#L83-L114" target="_blank" rel="noopener">Ranked buckets SQL</a> and <a href="https://github.com/Aditya2705gupta/icici-bank-ltd-where-imobile-login-breaks-a-failure-fun/blob/main/sql/queries.sql#L239-L260" target="_blank" rel="noopener">bank scale SQL</a></li>
+            <li><a href="https://github.com/Aditya2705gupta/icici-bank-ltd-where-imobile-login-breaks-a-failure-fun/blob/main/sql/queries.sql#L225-L237" target="_blank" rel="noopener">Watchlist and model check SQL</a> (from model/spike_model.py)</li>
+            <li><a href="https://github.com/Aditya2705gupta/icici-bank-ltd-where-imobile-login-breaks-a-failure-fun/blob/main/sql/queries.sql#L147-L223" target="_blank" rel="noopener">Review buckets, quotes and coder accuracy SQL</a></li>
+            <li><a href="https://github.com/Aditya2705gupta/icici-bank-ltd-where-imobile-login-breaks-a-failure-fun/blob/main/data/login_attempts.csv" target="_blank" rel="noopener">data/login_attempts.csv</a> (synthetic), <a href="https://github.com/Aditya2705gupta/icici-bank-ltd-where-imobile-login-breaks-a-failure-fun/blob/main/data/error_buckets.csv" target="_blank" rel="noopener">data/error_buckets.csv</a> (owners and contact assumptions), <a href="https://github.com/Aditya2705gupta/icici-bank-ltd-where-imobile-login-breaks-a-failure-fun/blob/main/data/live/reviews.csv" target="_blank" rel="noopener">data/live/reviews.csv</a> (public reviews), <a href="https://github.com/Aditya2705gupta/icici-bank-ltd-where-imobile-login-breaks-a-failure-fun/blob/main/data/review_rules.csv" target="_blank" rel="noopener">data/review_rules.csv</a> and <a href="https://github.com/Aditya2705gupta/icici-bank-ltd-where-imobile-login-breaks-a-failure-fun/blob/main/data/hand_labels.csv" target="_blank" rel="noopener">data/hand_labels.csv</a></li>
+          </ul>
+        </div>
+      </div>
     </section>
   </main>
 
   <dialog id="intro" aria-labelledby="intro-title">
-    <h2 id="intro-title" style="margin:0 0 4px;font-size:18px">Where iMobile login breaks: a failure funnel audit by step, hour and error type</h2>
+    <h2 id="intro-title" style="margin:0 0 4px;font-size:18px">Where iMobile login breaks</h2>
     <dl id="intro-body"></dl>
-    <form method="dialog" style="margin-top:16px"><button class="btn btn-blue">Try it</button></form>
+    <form method="dialog" style="margin-top:16px"><button class="btn btn-accent">Try it</button></form>
   </dialog>
   <script>
     // Intro dialog from project.json (copied next to this page by check.sh); shown once per browser.
     const intro = document.getElementById("intro");
     fetch("project.json").then((r) => r.json()).then(({ intro: i }) => {
       const rows = [["The problem", i.problem], ["Evidence", i.evidence], ["What this does", i.solution], ["Try first", i.tryFirst]];
-      document.getElementById("intro-body").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd></dd>`).join("");
+      document.getElementById("intro-body").innerHTML = rows.map(() => "<dt></dt><dd></dd>").join("");
+      document.querySelectorAll("#intro-body dt").forEach((dt, n) => (dt.textContent = rows[n][0]));
       document.querySelectorAll("#intro-body dd").forEach((dd, n) => (dd.textContent = rows[n][1]));
-      if (!localStorage.getItem("introSeen")) { intro.showModal(); localStorage.setItem("introSeen", "1"); }
+      if (!navigator.webdriver && !localStorage.getItem("introSeen")) { intro.showModal(); localStorage.setItem("introSeen", "1"); }
     }).catch(() => {});
     document.getElementById("about").onclick = () => intro.showModal();
 
+    const $ = (id) => document.getElementById(id);
+    const fmt = (v, d = 0) => Number(v).toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const day = (iso, opts = { day: "numeric", month: "short" }) => new Date(iso.slice(0, 10) + "T00:00:00").toLocaleDateString("en-GB", opts);
+    const weekName = (w) => { const s = new Date(w + "T00:00:00"), e = new Date(s); e.setDate(s.getDate() + 6);
+      return `${s.getDate()}–${e.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`; };
+    const BANKS_PER_DAY = 558e6 / 365;   // 558 million iMobile transactions in FY25; assumption: one login each
+    const ICON = {
+      warn: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+      ok: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+      bad: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>',
+      phone: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>',
+    };
+
+    // ---- Customer view: one customer verifying the phone after an app update, in the evening ----
+    let V = null, latest = "", mode = "fix", stage = "start";   // today: start | err1 | err2 ; fix: start | named | in
+    function vf() { return V && V.bucket_scorecard.find((r) => r.week === latest && r.platform === "all" && r.error_type === "verify_failed"); }
+    function steps() {
+      if (mode === "today") return [["Opens iMobile after the update", "done"], ["Taps \"Verify mobile number\", SMS leaves the phone", stage !== "start" ? "done" : ""],
+        ["App says \"Something went wrong\"", stage !== "start" ? "bad" : ""], ["Tries again: the same message", stage === "err2" ? "bad" : ""],
+        ["Gives up and calls customer care", stage === "err2" ? "bad" : ""]];
+      return [["Opens iMobile after the update", "done"], ["Taps \"Verify mobile number\", SMS leaves the phone", stage !== "start" ? "done" : ""],
+        ["App names the error: the SMS reached the bank late", stage !== "start" ? "done" : ""], ["Verifies again on the same screen", stage === "in" ? "good" : ""],
+        ["Logged in, no call needed", stage === "in" ? "good" : ""]];
+    }
+    const START = `<div class="acard"><div class="who"><span class="avatar">${ICON.phone}</span><div><b>Welcome back</b><span>Mobile ending 4210 (sample)</span></div></div>
+      <p>The app was updated. Verify this phone once to keep your account safe. An SMS will be sent from your SIM.</p>
+      <div class="kv"><span>SIM</span><b>SIM 1, Airtel</b></div></div>`;
+    function screen() {
+      if (stage === "start") return START + `<button class="abtn pulse" id="c-verify">Verify mobile number</button>`;
+      if (mode === "today") {
+        const err = `<div class="status st-bad"><strong>${ICON.bad}Something went wrong</strong><p>Please try again later.</p></div>`;
+        if (stage === "err1") return START + err + `<button class="abtn pulse" id="c-retry">Try again</button>`;
+        return START + err.replace("Please try again later.", "Please try again later. (2nd time)") +
+          `<div class="status review"><strong class="st-bad">${ICON.bad}No reason, no next step</strong><p>"Frequent message of 'Something went wrong'..while nothing was wrong"</p><small>Real review, 26 Nov 2026</small></div>`;
+      }
+      const named = `<div class="status st-warn"><strong>${ICON.warn}Your SMS reached us late</strong><p>Evening SMS delays are known right now and the team is on it. Your phone is fine. Keep this screen open and verify again.</p><small>Reference VF-2042, shared with the support team</small></div>`;
+      if (stage === "named") return START + named + `<button class="abtn pulse" id="c-again">Verify again</button>`;
+      return `<div class="status st-ok"><strong>${ICON.ok}Phone verified</strong><p>Welcome back. Your accounts are loading.</p></div>
+        <div class="acard"><div class="kv" style="border:0;padding:0"><span>Savings account xx4210</span><b>Balance hidden</b></div><div class="kv"><span>Credit card xx8812</span><b>Due in 9 days</b></div></div>`;
+    }
+    function render() {
+      $("screen").innerHTML = screen();
+      $("timeline").innerHTML = steps().map(([t, c]) => `<li class="${c}"><i aria-hidden="true"></i><span>${esc(t)}</span></li>`).join("");
+      const tip = mode === "fix"
+        ? stage === "start" ? "The SMS is about to leave the phone in the evening, when verification fails most. Tap \"Verify mobile number\" in the phone."
+          : stage === "named" ? "The app says what went wrong and what to do. Tap \"Verify again\"."
+          : "In, with no call. Now tap \"Today's app\" above to compare."
+        : stage === "start" ? "Same customer, same evening, today's app. Tap \"Verify mobile number\"."
+          : stage === "err1" ? "No reason and no next step. Tap \"Try again\"."
+          : "Same message twice: the customer gives up. Flip the switch above to the ICICI Bank team view to see how often this happens.";
+      $("howto").innerHTML = "<b>How to try it</b>";
+      $("howto").append(tip);
+      const r = vf();
+      $("facts").innerHTML = r ? `<div><b>${fmt(r.failed_attempts)}</b><span>"verification failed" attempts in the week of ${weekName(latest)} (synthetic sample)</span></div>
+        <div><b>${fmt(100 - r.recovered_pct, 1)}%</b><span>of customers who hit it gave up in that session</span></div>` : "";
+      const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
+      on("c-verify", () => { stage = mode === "fix" ? "named" : "err1"; track("step_done", { step: `${mode}_verify` }); render(); });
+      on("c-retry", () => { stage = "err2"; track("step_done", { step: "today_retry" }); render(); });
+      on("c-again", () => { stage = "in"; track("feature_used", { feature: "named_error_recovered" }); render(); });
+    }
+    function restart() { stage = "start"; render(); }
+    $("restart").onclick = restart;
+    document.querySelectorAll("input[name=mode]").forEach((r) => (r.onchange = () => { mode = r.value; track("step_done", { step: `mode_${mode}` }); restart(); }));
+
+    // ---- One switch between the customer view (default) and the ICICI Bank team view ----
+    function showView(which) {
+      const team = which === "team";
+      $("cust").hidden = team; $("team").hidden = !team;
+      $("viewtoggle").setAttribute("aria-checked", team);
+      document.querySelector(".side-c").classList.toggle("on", !team);
+      document.querySelector(".side-t").classList.toggle("on", team);
+      $("live-hint").textContent = team ? "Change the week or platform, tap a cell, or re-rank the buckets." : "A customer logs in after an app update, at 8:42 pm. Try both versions.";
+      track("feature_used", { feature: "switch_view", view: which });
+    }
+    $("viewtoggle").onclick = () => showView($("team").hidden ? "team" : "cust");
+    document.querySelectorAll(".viewswitch .side").forEach((e) => (e.onclick = () => showView(e.dataset.view)));
+    if (location.hash === "#team") showView("team");
+
+    function setTheme(dark) {
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      $("themetoggle").setAttribute("aria-checked", dark);
+      localStorage.setItem("theme", dark ? "dark" : "light");
+    }
+    $("themetoggle").onclick = () => setTheme(document.documentElement.dataset.theme !== "dark");
+    setTheme(document.documentElement.dataset.theme === "dark");
+
+    // ---- Team view: everything recomputes from the SQL rows for the chosen week and platform ----
+    let weeks = [], sel = null, picked = false;
+    const LABEL = {}, ORDER = [];
+    const bandName = (b) => `${String(b * 3).padStart(2, "0")}–${String(b * 3 + 3).padStart(2, "0")}`;
+    const prevOf = (w) => (w === "all" ? null : weeks[weeks.indexOf(w) - 1] || null);
+    function buckets(w, p) {   // same arithmetic as bucket_scorecard in SQL, with the contact rate scaled by the slider
+      const scale = +$("rate").value / 100;
+      return V.bucket_scorecard.filter((r) => r.week === w && r.platform === p).map((r) => {
+        const contacts = r.gave_up * r.contact_rate_pct / 100 * scale;
+        return { ...r, contacts, hours: contacts * r.minutes_per_contact / 60 };
+      });
+    }
+    function team() {
+      const w = $("week").value, p = $("platform").value, prev = prevOf(w);
+      $("rate-v").textContent = $("rate").value;
+      const k = V.session_kpis.find((r) => r.week === w && r.platform === p);
+      const kp = prev && V.session_kpis.find((r) => r.week === prev && r.platform === p);
+      const b = buckets(w, p), contacts = b.reduce((a, r) => a + r.contacts, 0), hours = b.reduce((a, r) => a + r.hours, 0);
+      $("k-succ").textContent = `${fmt(k.login_success_pct, 2)}%`;
+      if (kp) { const d = k.login_success_pct - kp.login_success_pct;
+        $("k-succ-s").innerHTML = `<span class="${d < 0 ? "down" : "up"}">${d < 0 ? "Down" : "Up"} ${fmt(Math.abs(d), 2)} pts</span> on ${weekName(prev)}`; }
+      else $("k-succ-s").textContent = `${fmt(k.sessions)} login sessions`;
+      $("k-rec").textContent = `${fmt(k.recovery_pct, 1)}%`;
+      $("k-rec-s").textContent = `of ${fmt(k.failed_sessions)} customers who hit an error`;
+      $("k-med").textContent = `${fmt(k.median_recover_min, 1)} min`;
+      $("k-med-s").textContent = "from first failure to logged in";
+      $("k-con").textContent = fmt(1000 * contacts / k.failed_attempts, 0);
+      $("k-con-s").textContent = `about ${fmt(contacts)} contacts, ${fmt(hours)} support hours (assumed rates)`;
+
+      const f = V.funnel_by_step.filter((r) => r.week === w && r.platform === p);
+      const worst = f.slice(1).reduce((a, r) => (r.dropped_here > a.dropped_here ? r : a));
+      $("funnel").innerHTML = f.map((r) => `<div class="fstep${r === worst ? " worst" : ""}"><span>${esc(r.step_name)}</span>
+        <div class="fbar" role="img" aria-label="${esc(r.step_name)}: ${fmt(r.pct_of_started, 1)}% of attempts"><i style="width:${r.pct_of_started}%"></i></div>
+        <span class="fdrop"><b>${fmt(r.pct_of_started, 1)}%</b>${r.step > 1 ? `, ${fmt(r.dropped_here)} lost here` : ` of ${fmt(r.reached)} attempts`}</span></div>`).join("");
+
+      dip(w, p, prev, kp ? kp.login_success_pct - k.login_success_pct : 0);
+      heat(w, p, b);
+      table(b);
+      // same arithmetic as bank_scale in SQL: contacts per sample session times logins a day at iMobile's scale
+      $("scale-line").innerHTML = `At iMobile's scale this mix means about <b>${fmt(BANKS_PER_DAY * contacts / k.sessions)}</b> support contacts and <b>${fmt(BANKS_PER_DAY * hours / k.sessions)}</b> support hours a day, if each of the 558 million FY25 transactions started with one login (an assumption).`;
+    }
+    function dip(w, p, prev, drop) {
+      if (!prev) {
+        $("dip-title").textContent = "pick a single week after the first";
+        $("dip").innerHTML = ""; $("dip-line").textContent = "Choose one week (not the first, and not all 5) to split its change in login success by the error that ended each failed session.";
+        return;
+      }
+      $("dip-title").textContent = `${weekName(w)} against ${weekName(prev)}`;
+      const rows = V.dip_by_bucket.filter((r) => r.week === w && r.platform === p && r.band === "all").sort((a, b) => b.change_pts - a.change_pts);
+      const max = Math.max(...rows.map((r) => Math.abs(r.change_pts)), 0.1);
+      $("dip").innerHTML = rows.map((r) => `<div class="drow"><span>${esc(LABEL[r.error_type])}</span>
+        <div class="dtrack" role="img" aria-label="${esc(LABEL[r.error_type])}: ${r.change_pts > 0 ? "cost" : "gave back"} ${fmt(Math.abs(r.change_pts), 2)} points">
+        <i class="${r.change_pts > 0 ? "worse" : "better"}" style="width:${50 * Math.abs(r.change_pts) / max}%"></i></div>
+        <span class="n">${r.change_pts > 0 ? "−" : "+"}${fmt(Math.abs(r.change_pts), 2)}</span></div>`).join("");
+      const total = drop, top = rows[0];   // the KPI difference, so it matches the scorecard exactly
+      const bands = V.dip_by_bucket.filter((r) => r.week === w && r.platform === p && r.error_type === top.error_type && r.band !== "all").sort((a, b) => b.change_pts - a.change_pts);
+      const two = bands.slice(0, 2).sort((a, b) => a.band - b.band);
+      $("dip-line").innerHTML = total > 0.05
+        ? `Login success fell <b>${fmt(total, 2)} pts</b>. <b>${esc(LABEL[top.error_type])}</b> explains <b>${fmt(top.change_pts, 2)} pts</b>; its worst hours were ${two.map((r) => `${bandName(+r.band)} (${fmt(r.change_pts, 2)})`).join(" and ")}. Bars show points of login success lost (red) or won back (green) by each error.`
+        : `Login success moved ${total > 0 ? "down" : "up"} ${fmt(Math.abs(total), 2)} pts: no single error stands out. Bars show points lost (red) or won back (green) by each error.`;
+    }
+    function heat(w, p, b) {
+      const rows = V.failures_by_hour.filter((r) => r.week === w && r.platform === p);
+      const max = Math.max(...rows.map((r) => r.per_1000_attempts), 1);
+      const order = [...b].sort((x, y) => y.failed_attempts - x.failed_attempts).map((r) => r.error_type);
+      if (!sel) { const top = rows.reduce((a, r) => (r.per_1000_attempts > a.per_1000_attempts ? r : a)); sel = { e: top.error_type, band: top.band }; }
+      $("heat-head").innerHTML = `<tr><th>Error</th>${[0, 1, 2, 3, 4, 5, 6, 7].map((x) => `<th class="m">${bandName(x)}</th>`).join("")}</tr>`;
+      $("heat-rows").innerHTML = order.map((e) => `<tr><td class="theme">${esc(LABEL[e])}</td>${[0, 1, 2, 3, 4, 5, 6, 7].map((band) => {
+        const c = rows.find((r) => r.error_type === e && r.band === band), v = c ? c.per_1000_attempts : 0;
+        const cls = ["cell", v / max > 0.55 ? "hi" : "", sel.e === e && sel.band === band ? "sel" : ""].join(" ");
+        return `<td class="c"><button class="${cls}" style="--a:${(0.04 + 0.9 * v / max).toFixed(2)}" data-e="${e}" data-b="${band}" aria-label="${esc(LABEL[e])}, ${bandName(band)}: ${fmt(v, 1)} per 1,000 attempts">${fmt(v, 0)}</button></td>`;
+      }).join("")}</tr>`).join("");
+      document.querySelectorAll("#heat-rows .cell").forEach((x) => (x.onclick = () => {
+        sel = { e: x.dataset.e, band: +x.dataset.b }; picked = true; track("feature_used", { feature: "heat_cell", error: sel.e }); team();
+      }));
+      const c = rows.find((r) => r.error_type === sel.e && r.band === sel.band), r = b.find((x) => x.error_type === sel.e);
+      const q = V.review_quotes.filter((x) => x.bucket === sel.e).slice(0, 2);
+      $("detail").innerHTML = `<div><h3>${esc(LABEL[sel.e])}, ${bandName(sel.band)}</h3><dl>
+        <dt>Failures</dt><dd>${fmt(c.failures)} of ${fmt(c.attempts)} attempts in these hours (${fmt(c.per_1000_attempts, 1)} per 1,000)</dd>
+        <dt>Step</dt><dd>Stopped before "${esc(r.step === 2 ? "SMS or OTP sent" : r.step === 3 ? "Verified" : "Session started")}"</dd>
+        <dt>Customer sees</dt><dd>${esc(r.customer_sees_today)}</dd>
+        <dt>Owner</dt><dd>${esc(r.owner)}</dd><dt>Fix path</dt><dd>${esc(r.fix_path)}</dd></dl></div>
+        <div><h3>What iMobile reviews say</h3><ul class="quotes">${q.length ? q.map((x) => `<li><p>"${esc(x.text)}${x.text.length >= 260 ? "..." : ""}"</p><span class="meta">${x.rating} star, ${day(x.reviewed_on)}, version ${esc(x.app_version)}</span></li>`).join("")
+          : '<li class="meta">No 1 or 2 star iMobile review in the sample uses words for this error.</li>'}</ul></div>`;
+    }
+    function table(b) {
+      const key = $("rankby").value;
+      const rows = [...b].sort((x, y) => y[key] - x[key]);
+      $("bucket-rows").innerHTML = rows.map((r, i) => `<tr class="${i === 0 ? "top" : ""}"><td><span class="rank">${i + 1}</span></td>
+        <td>${esc(r.label)}<small>${esc(r.step_name)} step</small></td><td class="n">${fmt(r.share_of_failures_pct, 1)}%</td>
+        <td class="n hide-sm">${fmt(r.recovered_pct, 1)}%</td><td class="n hide-sm">${fmt(r.gave_up)}</td>
+        <td class="n">${fmt(r.contacts)}</td><td class="n">${fmt(r.hours, 1)}</td><td class="hide-sm">${esc(r.owner)}</td></tr>`).join("");
+    }
+    ["week", "platform", "rankby"].forEach((id) => $(id).addEventListener("change", () => { team(); track("feature_used", { feature: id, value: $(id).value }); }));
+    $("rate").addEventListener("input", team);
+    $("rate").addEventListener("change", () => track("feature_used", { feature: "contact_rate", value: +$("rate").value }));
+
+    function sideTables() {
+      const watch = V.spike_watchlist.slice(0, 5);
+      $("watch-date").textContent = watch.length ? `for ${day(watch[0].for_date, { weekday: "short", day: "numeric", month: "short" })}` : "spike model";
+      $("watch-rows").innerHTML = watch.map((r) => `<tr><td>${esc(r.hours)}</td><td>${esc(r.label)}<small>${esc(r.owner)}</small></td><td class="n">${fmt(r.probability_pct, 1)}%</td></tr>`).join("");
+      const m = Object.fromEntries(V.model_vs_rule.map((r) => [r.method, r]));
+      $("model-rows").innerHTML = ["model", "baseline"].map((k) => `<tr><td>${k === "model" ? "Model" : "Rule: it spiked today"}</td>
+        <td class="n">${m[k].caught} of ${m[k].spikes}</td><td class="n">${m[k].false_flags}</td></tr>`).join("");
+      $("model-line").innerHTML = `On ${day(m.model.test_from)} to ${day(m.model.test_to)}, held out, the model caught <b>${m.model.caught}</b> of ${m.model.spikes} spikes against the rule's <b>${m.baseline.caught}</b>, with more false flags (${m.model.false_flags} against ${m.baseline.false_flags}). Use it to staff support, where a false flag costs one idle hour, not to page engineers.`;
+      const apps = ["icici_imobile", "hdfc_bank", "axis_mobile"];
+      const rb = (app, bucket) => V.review_buckets.find((r) => r.app === app && r.bucket === bucket);
+      const order = ["any_login", ...V.review_buckets.filter((r) => r.app === "icici_imobile" && r.bucket !== "any_login").sort((a, b) => b.reviews - a.reviews).map((r) => r.bucket)];
+      $("review-rows").innerHTML = order.map((bk) => `<tr${bk === "any_login" ? ' style="font-weight:700"' : ""}><td>${esc(rb("icici_imobile", bk).label)}</td>${apps.map((a) => {
+        const r = rb(a, bk); return `<td class="n">${fmt(r.share_pct, 1)}%<small>${r.reviews}</small></td>`; }).join("")}</tr>`).join("");
+      const acc = V.coder_accuracy.find((r) => r.bucket === "any_login"), n = rb("icici_imobile", "any_login");
+      $("review-line").innerHTML = `Share of each app's 1 and 2 star reviews (${apps.map((a) => fmt(rb(a, "any_login").neg_reviews)).join(", ")}), a review can count in more than one row. On ${acc.reviews_checked} iMobile reviews read by hand, the word rules found login problems with <b>${fmt(acc.precision_pct)}%</b> precision and <b>${fmt(acc.recall_pct)}%</b> recall.`;
+    }
+
+    loadData().then((d) => {
+      V = d.views;
+      V.bucket_scorecard.forEach((r) => { LABEL[r.error_type] = r.label; });
+      weeks = [...new Set(V.session_kpis.map((r) => r.week).filter((w) => w !== "all"))].sort();
+      latest = weeks[weeks.length - 1];
+      $("week").innerHTML = weeks.map((w, i) => `<option value="${w}">${weekName(w)}${i === weeks.length - 1 ? " (this week)" : i === weeks.length - 2 ? " (last week)" : ""}</option>`).join("")
+        + `<option value="all">All ${weeks.length} weeks</option>`;
+      $("week").value = latest;
+      const k = V.session_kpis.find((r) => r.week === latest && r.platform === "all"), kp = V.session_kpis.find((r) => r.week === prevOf(latest) && r.platform === "all");
+      const all = V.session_kpis.find((r) => r.week === "all" && r.platform === "all");
+      const dips = V.dip_by_bucket.filter((r) => r.week === latest && r.platform === "all" && r.band === "all").sort((a, b) => b.change_pts - a.change_pts);
+      const top = dips[0], bands = V.dip_by_bucket.filter((r) => r.week === latest && r.platform === "all" && r.error_type === top.error_type && r.band !== "all").sort((a, b) => b.change_pts - a.change_pts).slice(0, 2).sort((a, b) => a.band - b.band);
+      const drop = kp.login_success_pct - k.login_success_pct;
+      const end = new Date(latest + "T00:00:00"); end.setDate(end.getDate() + 6);
+      $("kicker").textContent = `iMobile login, synthetic sample of ${fmt(all.attempts)} attempts, ${day(weeks[0])} to ${end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
+      $("stat-n").textContent = `−${fmt(drop, 2)} pts`;
+      $("stat-t").innerHTML = `login success, ${fmt(kp.login_success_pct, 2)}% to ${fmt(k.login_success_pct, 2)}% in the week of ${weekName(latest)}<small>${fmt(top.change_pts, 2)} pts of it from "${esc(LABEL[top.error_type])}"</small>`;
+      $("headline").textContent = `Login success dipped this week because verification SMS failed in the evening`;
+      $("flow-note").textContent = `${fmt(100 * top.change_pts / drop, 0)}% of this week's drop is one error, mostly between ${bandName(bands[0].band).slice(0, 2)}:00 and ${bandName(bands[bands.length - 1].band).slice(3)}:00. Every bucket on the team view has an owner and a fix path.`;
+      $("src-note").textContent = `Synthetic data, not ICICI Bank's: ${fmt(all.sessions)} login sessions (${fmt(all.attempts)} attempts) over ${weeks.length} weeks, shaped by public iMobile reviews. The funnel covers logins that need SMS or OTP verification (new phone, reinstall, reactivation). Error rates and contact rates are assumptions.`;
+      if (d.fetched_at) $("updated").textContent = `Data last updated ${day(d.fetched_at, { day: "numeric", month: "short", year: "numeric" })}`;
+      team(); sideTables(); render();
+    }).catch((e) => {
+      console.warn(e);
+      $("funnel").textContent = "Could not load the login data. Reload the page; if it keeps failing, run ./check.sh to rebuild data.json.";
+    });
+    render();
   </script>
   <script src="guide.js"></script>
   <script>
-    // Step-by-step guide ("Prototype page layout" item 8 in build_project.md): one step per tap of the main
-    // journey, then the view switch and "Check the numbers". See the top of guide.js for the step format.
+    // Step-by-step guide: the named-error flow, today's flow, the view switch, the team controls, then the sources.
     Guide.init({
-      reset: () => {},
-      steps: [],
+      reset: () => { showView("cust"); $("m-fix").checked = true; mode = "fix"; restart();
+        if (V) { $("week").value = latest; $("platform").value = "all"; $("rankby").value = "hours"; $("rate").value = 100; sel = null; picked = false; team(); } },
+      steps: [
+        { el: "#c-verify", text: "Tap \"Verify mobile number\" in the phone", why: "An evening login after an app update: the SMS leaves the phone.", done: () => mode === "fix" && stage !== "start" },
+        { el: "#c-again", text: "Tap \"Verify again\"", why: "The app named the error and gave the one next step that works.", done: () => stage === "in" },
+        { el: "label[for=m-today]", text: "Now tap \"Today's app\" to compare", why: "The same failure in today's app.", done: () => mode === "today" },
+        { el: "#c-verify", text: "Tap \"Verify mobile number\"", why: "Today the same failure only says \"Something went wrong\".", done: () => mode === "today" && stage !== "start" },
+        { el: "#c-retry", text: "Tap \"Try again\"", why: "Same message, no next step: the customer gives up and calls.", done: () => mode === "today" && stage === "err2" },
+        { el: "#viewtoggle", text: "Flip this switch to the ICICI Bank team view", why: "Where the team sees which step and error lost the most logins.", done: () => !$("team").hidden },
+        { el: "#week", text: "Change \"Week\" to another week", why: "Every number recomputes; a normal week has no single error behind the change.", done: () => $("week").value !== latest },
+        { el: "#heat-rows .cell", text: "Tap any cell in the hour table", why: "Its owner, fix path and what iMobile reviews say about it.", done: () => picked },
+        { el: "#rankby", text: "Change \"Rank by\"", why: "Rank the buckets by support hours, customers lost or raw failures.", done: () => $("rankby").value !== "hours" },
+        { el: ".verify", text: "Every number links to its SQL and CSV here", why: "That's the whole prototype. Tap \"Guide me\" any time to go again.", finish: true },
+      ],
     });
   </script>
 </body>

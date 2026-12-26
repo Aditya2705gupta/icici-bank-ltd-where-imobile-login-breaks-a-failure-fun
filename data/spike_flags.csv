@@ -1,0 +1,15 @@
+for_date,band,error_type,probability_pct,failures_today,mean7
+2026-12-21,6,crash_after_login,10.6,0,2.7
+2026-12-21,6,reactivate_loop,8.3,8,8.9
+2026-12-21,6,something_wrong,7.4,7,8.1
+2026-12-21,2,crash_after_login,7.0,1,2.7
+2026-12-21,7,crash_after_login,6.7,2,2.7
+2026-12-21,3,reactivate_loop,6.4,4,12.0
+2026-12-21,3,crash_after_login,6.2,1,4.7
+2026-12-21,7,reactivate_loop,6.0,3,7.7
+2026-12-21,2,reactivate_loop,5.8,10,6.7
+2026-12-21,7,something_wrong,5.4,5,4.3
+2026-12-21,2,something_wrong,5.2,6,6.7
+2026-12-21,6,sms_not_sent,5.2,12,13.6
+2026-12-21,4,crash_after_login,5.1,2,3.1
+2026-12-21,5,crash_after_login,5.0,4,4.3

@@ -1,0 +1,9 @@
+bucket,pattern
+sms_not_sent,no sim|sim (card )?(is )?not|select (my |the )?sim|sim selection|sim verification|(unable|not able) to send (the )?(verification )?(sms|message)|sms (is )?not (being |getting )?sent|send the verification sms
+connection_lost,connection (lost|error)|only (works|working) (on|with) wi-?fi|only on wi-?fi|mobile data|network drops|no internet
+verify_failed,verification (has )?(always )?fail|not (getting )?verif|(unable|not able|fails?) to verify|verif\w* (is )?(not working|fail)|sent successfully but|sms is getting sent but|says it.s failed
+code_expired,\motp\M|one time password|code expired|otp expired
+reactivate_loop,re-?activat|activate (it )?(again|every)|regist\w* (again|every|each)|re-?regist|asking to register|activation process again|logging out|logged out
+something_wrong,"something went wrong|technical (error|issue)|temporary issue|issue encountered|error code|fs-?\d{3,}|error [a-z]{0,3}-?\d{3,}"
+crash_after_login,"(log ?in|login|pin|face ?id|open|activat)\w*.{0,60}crash|crash\w*.{0,60}(log ?in|login|pin|face ?id)"
+login_other,log ?in|login|mpin|(unable|not able) to access|password

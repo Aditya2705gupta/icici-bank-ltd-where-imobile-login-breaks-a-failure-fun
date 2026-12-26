@@ -5,25 +5,144 @@
   <title>Where iMobile login breaks: a failure funnel audit by step, hour and error type</title>
   <style>
     @page { margin: 18mm; }
-    body { font: 11pt/1.5 Georgia, serif; color: #222; max-width: 680px; margin: 0 auto; }
-    h1 { font-size: 22pt; margin: 0 0 4px; }
-    h2 { font: 600 13pt Helvetica, Arial, sans-serif; margin: 24px 0 6px; }
+    body { font: 10.5pt/1.5 Georgia, serif; color: #222; max-width: 680px; margin: 0 auto; }
+    h1 { font-size: 21pt; line-height: 1.2; margin: 0 0 4px; }
+    h2 { font: 600 13pt Helvetica, Arial, sans-serif; margin: 22px 0 6px; }
     .sub, .note { font: 9pt Helvetica, Arial, sans-serif; color: #666; }
-    table { border-collapse: collapse; width: 100%; font: 9.5pt Helvetica, Arial, sans-serif; }
-    th, td { border-bottom: 1px solid #ddd; padding: 5px 8px; text-align: left; }
+    .lead { font-size: 12pt; }
+    table { border-collapse: collapse; width: 100%; font: 9pt Helvetica, Arial, sans-serif; margin: 6px 0; }
+    th, td { border-bottom: 1px solid #ddd; padding: 4px 6px; text-align: left; vertical-align: top; }
+    td.n, th.n { text-align: right; white-space: nowrap; }
     img { max-width: 100%; }
+    .box { border: 1px solid #ccd3db; border-radius: 6px; padding: 8px 12px; font: 9.5pt/1.45 Helvetica, Arial, sans-serif; margin: 8px 0; }
+    .page { page-break-before: always; }
+    blockquote { margin: 6px 0; padding-left: 12px; border-left: 3px solid #ccc; font-style: italic; }
+    ul, ol { padding-left: 20px; margin: 4px 0; }
   </style>
 </head>
 <body>
-  <h1>Where iMobile login breaks: a failure funnel audit by step, hour and error type</h1>
-  <p class="sub">An independent project on ICICI Bank Ltd by Aditya Gupta, NSUT. Synthetic data.</p>
-  <h2>Problem</h2><p>REPLACE: problem and public evidence.</p>
-  <h2>The customer</h2><p>REPLACE: who feels it, where in their journey, real quotes.</p>
-  <h2>Product thinking</h2><p>REPLACE: why this first, success and guardrail metrics, smallest version, trade-off.</p>
-  <h2>Approach</h2><p>REPLACE: data, SQL, model, prototype.</p>
-  <h2>Findings</h2><p>REPLACE: numbers from the code, with a table or chart.</p>
-  <h2>Recommendation</h2><p>REPLACE: what to change, who owns it, expected impact, how to test it.</p>
-  <h2>How I used AI</h2><p>REPLACE: what Claude generated, what was checked by hand, one correction.</p>
-  <p class="note">Not affiliated with or endorsed by ICICI Bank Ltd.</p>
+  <h1>Where iMobile login breaks: one error at one time of day explains a weekly dip</h1>
+  <p class="sub">An independent project on ICICI Bank Ltd by Aditya Gupta, B.Tech, NSUT. December 2026.
+    The login data is synthetic, shaped by public facts and reviews; the reviews are real. Not affiliated with or endorsed by ICICI Bank Ltd.</p>
+
+  <p class="lead">In my 5-week synthetic sample, login success fell from <b>89.54%</b> to <b>87.88%</b> in the week of 14 to 20 December.
+    <b>1.49</b> of the <b>1.66</b> points came from one error, "SMS sent but verification failed", worst between 18:00 and 24:00.
+    A weekly funnel by step, hour and error type finds that in one screen, and puts an owner and a support cost on every bucket.</p>
+
+  <h2>1. The question</h2>
+  <p>Login and OTP failures were the most reported bug theme for iMobile among Indian banking apps in a third-party snapshot of Google Play reviews
+    on 23 Oct 2026, with a small sample of up to 18 reviews per app (<a href="https://99tests.com/research/app-quality/banking-apps">99tests</a>).
+    November reviews repeat it, with vague errors and repeated login re-activation
+    (<a href="https://Www.Appbrain.com/app/imobile-loan-cards-banking/com.csam.icici.bank.imobile">AppBrain mirror of Google Play</a>):</p>
+  <blockquote>"Frequent message of 'Something went wrong'..while nothing was wrong" (26 Nov 2026)</blockquote>
+  <p>The user of this work is the Retail Banking product manager and the Data Science and Analytics analyst who must explain why login
+    success dipped this week. The research describes that team as building dashboards for senior management and models of customer
+    behaviour in SQL, Python and Tableau. Their question: <b>which step and which error lost the most logins this week, at what hours,
+    and what does each one cost in support contacts?</b></p>
+
+  <h2>2. The data</h2>
+  <table>
+    <tr><th>Source</th><th>What it is</th><th class="n">Rows</th></tr>
+    <tr><td>Public App Store reviews (India), fetched 25 Dec 2026</td><td>The 500 most recent reviews each for iMobile, HDFC Bank and Axis Mobile: rating, title, text, version, date. No reviewer names.</td><td class="n">1,500</td></tr>
+    <tr><td>Synthetic login attempts</td><td>16 Nov to 20 Dec 2026. One row per attempt: session, time, platform, last step reached, error type.</td><td class="n">58,564</td></tr>
+    <tr><td>Error buckets (written by hand)</td><td>7 error types, each with its step, a suggested owner, a fix path and two assumptions: share of stuck customers who contact support, minutes per contact.</td><td class="n">7</td></tr>
+    <tr><td>Hand labels</td><td>40 iMobile 1 and 2 star reviews, read and labelled, to check the review coder.</td><td class="n">40</td></tr>
+  </table>
+  <p>The funnel has four steps: login started, SMS or OTP sent, verified, session started. It covers logins that need verification
+    (new phone, reinstall, reactivation, the path the reviews complain about), not every MPIN or biometric login.
+    The seven error types are the ones iMobile reviewers describe: "No SIM Present", SMS sent but verification failed, OTP expired,
+    connection lost, "please reactivate the app", "Something went wrong" and crashes after login.</p>
+  <div class="box"><b>Why synthetic.</b> Nobody outside the bank can see iMobile's login logs. The sample has about 1,500 login sessions a day.
+    Every error rate, retry rate and contact rate is my assumption, chosen so the patterns the reviews describe can be measured.
+    To speak at bank scale I use one public fact, 558 million iMobile transactions in FY25 (about 1.53 million a day, ICICI Bank Annual Report 2025),
+    and one assumption, one login per transaction. The method transfers to real logs unchanged; the numbers will not.</div>
+
+  <h2 class="page">3. Method</h2>
+  <ol>
+    <li><b>SQL on Postgres (Neon), 11 named queries.</b> Session KPIs with <code>percentile_cont</code> for the median time to recover; the funnel by step
+      with <code>FIRST_VALUE</code> and <code>LAG</code>; failures per 1,000 attempts by 3-hour band; a ranked bucket scorecard with <code>RANK</code>;
+      and a week-on-week split. <code>GROUPING SETS</code> build every week and platform filter in one pass, so medians stay exact.</li>
+    <li><b>An exact split of the dip.</b> Login success is 1 minus the share of sessions that gave up. Each failed session ends on one error, so the
+      change in login success splits exactly into the errors that ended sessions, by error and by hour band. The parts add up to the total
+      (a test checks it to 0.05 points).</li>
+    <li><b>Support cost.</b> For each bucket: customers who gave up × the assumed contact rate × minutes per contact. Shown per 1,000 failed attempts.</li>
+    <li><b>Reviews as a reality check.</b> Regex rules in <code>review_rules.csv</code> code each 1 or 2 star review into the same buckets, run in SQL with <code>~*</code>.
+      Checked against 40 hand labels.</li>
+    <li><b>Spike watchlist.</b> Cells of day × 3-hour band × error type, counting customers who hit the error. A spike is at least 8 customers and at least
+      the cell's 7-day mean plus 2 times its square root. Baseline rule: it spiked today, so flag it tomorrow. Model: logistic regression on recent counts,
+      whether the same cell spiked a week earlier, band and error type. Trained on weeks 2 to 4; the flag threshold is picked on those weeks only; tested on week 5.</li>
+  </ol>
+
+  <h2>4. Findings</h2>
+  <p><b>The dip is one error in the evening.</b> Login success fell 1.66 points week on week. "SMS sent but verification failed" explains 1.49 of them.
+    Its worst hours were 18:00 to 21:00 (+0.95 points) and 21:00 to 24:00 (+0.70). The funnel shows the same thing from the other side:
+    attempts reaching "verified" fell from 87.37% to 84.11% of those started, while the other steps barely moved.</p>
+  <img src="dip.png" alt="Bar chart: points of login success lost by each error, this week against last week. Verification failed +1.49, the rest between -0.22 and +0.17.">
+  <img src="heat.png" alt="Heatmap of failed attempts per 1,000 attempts by error and 3-hour band, this week. Verification failed reaches 138 and 156 in the two evening bands; Something went wrong reaches 137 at 00 to 03.">
+  <p class="note">The heatmap also shows the midnight window: "Something went wrong" at 137 per 1,000 attempts between 00:00 and 03:00. That is the
+    nightly pattern in every week of the sample, not this week's change, which is why the week-on-week split does not flag it.</p>
+
+  <p class="page"><b>The costliest bucket over five weeks is a different one.</b> Ranked by support hours, "Asked to reactivate" comes first:
+    only 18.6% of customers who hit it got in during the same session, and its assumed contact rate is the highest. This week the order is close:</p>
+  <table>
+    <tr><th>Error (week of 14 Dec)</th><th class="n">Share of failures</th><th class="n">Recovered in session</th><th class="n">Gave up</th><th class="n">Est. contacts</th><th class="n">Support hours</th><th>Suggested owner</th></tr>
+    <tr><td>Asked to reactivate</td><td class="n">17.9%</td><td class="n">23.7%</td><td class="n">271</td><td class="n">122</td><td class="n">18.3</td><td>Authentication backend</td></tr>
+    <tr><td>SMS sent but verification failed</td><td class="n">29.0%</td><td class="n">36.8%</td><td class="n">368</td><td class="n">129</td><td class="n">15.0</td><td>SMS gateway and device binding</td></tr>
+    <tr><td>"Something went wrong"</td><td class="n">13.5%</td><td class="n">48.2%</td><td class="n">162</td><td class="n">49</td><td class="n">4.9</td><td>Backend APIs and monitoring</td></tr>
+    <tr><td>SIM or SMS not sent</td><td class="n">14.5%</td><td class="n">52.5%</td><td class="n">150</td><td class="n">45</td><td class="n">4.5</td><td>Device binding (app team)</td></tr>
+    <tr><td>App crashes after login</td><td class="n">7.4%</td><td class="n">19.3%</td><td class="n">121</td><td class="n">30</td><td class="n">3.0</td><td>iOS and Android app teams</td></tr>
+    <tr><td>Code expired or arrived late</td><td class="n">10.1%</td><td class="n">70.0%</td><td class="n">75</td><td class="n">11</td><td class="n">0.9</td><td>SMS gateway vendor</td></tr>
+    <tr><td>Connection lost</td><td class="n">7.6%</td><td class="n">65.5%</td><td class="n">60</td><td class="n">6</td><td class="n">0.5</td><td>App platform</td></tr>
+  </table>
+
+  <p><b>Headline metrics, week of 14 Dec (5-week figure in brackets).</b> Login success 87.88% (89.15%). Same-session recovery 38.8% (38.4%) of customers who hit an error.
+    Median time to recover 4.3 minutes (4.0). Estimated support contacts per 1,000 failed attempts: 128 (130).
+    iOS logins succeed less often than Android over the five weeks, 87.29% against 90.13%.</p>
+  <p><b>At bank scale, under the assumptions:</b> this mix would mean about 53,000 support contacts and 6,400 support hours a day across iMobile
+    (5-week average). The figure is only as good as the contact-rate assumptions; it is there to rank buckets in customer time, not to forecast staffing.</p>
+
+  <p><b>Reviews agree on the themes, not the ranking.</b> In the 1,500 public reviews, 19.8% of iMobile's 273 one and two star reviews describe a login
+    problem, against 21.1% for HDFC Bank and 17.2% for Axis Mobile. iMobile's named buckets lead with crashes after login (11 reviews) and
+    reactivation (10), then verification failed, "Something went wrong" and connection lost (6 each). On 40 hand-labelled iMobile reviews the rules found
+    login problems with 83% precision and 100% recall. I wrote the rules after reading those 40, so the check is optimistic.</p>
+
+  <p><b>The spike model is a staffing tool, not an alarm.</b> On the held-out week (14 to 20 Dec) there were 27 spikes. The rule caught 8 with 23 false flags;
+    the model caught 15 with 85 false flags. For support staffing a false flag costs an idle hour and a miss costs a queue, so the model's extra recall is worth it.
+    For paging engineers it is not.</p>
+
+  <h2 class="page">5. Recommendations</h2>
+  <ol>
+    <li><b>Run this funnel weekly, with the split, before the Monday review.</b> Owner: Data Science and Analytics with the Retail Banking PM.
+      Impact: the "why did login dip" question gets a one-line answer with an owner. Test: run it in shadow mode on four past weeks and check that
+      each known incident shows up as the top bucket.</li>
+    <li><b>Alert on SMS verification failures by hour.</b> Owner: SMS gateway and device binding. Impact in the sample: the evening error cost 1.49 points of
+      login success in a week. Test: an alert when verification failures per 1,000 attempts in a band exceed twice the 7-day mean; measure how many hours earlier
+      the incident is seen.</li>
+    <li><b>Replace "Something went wrong" with the bucket name and one next step.</b> Owner: Retail Banking product with the app teams. Impact: the success metric is
+      same-session recovery, 38.8% today in the sample. Test: A/B on the verification error screen for two weeks; ship if recovery rises by 3 points or more
+      with no rise in repeat verification attempts per session (the guardrail).</li>
+    <li><b>Fix reactivation after app updates first among the long-running buckets.</b> Owner: Authentication backend. Impact: the costliest bucket over five weeks,
+      with 18.6% recovery. Test: track reactivation prompts per 1,000 logins in the week after each release, against the week before.</li>
+    <li><b>Staff support from the watchlist.</b> Owner: customer care planning. Test: four weeks of comparing staffed-ahead bands with queue times.</li>
+  </ol>
+
+  <h2>6. Limitations</h2>
+  <ul>
+    <li>The login data is synthetic. The patterns (the evening incident, the midnight window, Monday reactivation, iOS crashes in early December) are planted by me,
+      so finding them shows the method works, not that iMobile behaves this way.</li>
+    <li>Contact rates and minutes per contact are assumptions. The bank-scale numbers inherit them, plus the one-login-per-transaction assumption.</li>
+    <li>Reviews are the 500 most recent per app on the App Store India feed, from different date ranges per app (iMobile 4 Nov to 24 Dec 2026, HDFC Bank from
+      27 Jun, Axis Mobile from 20 Sep). App Store reviewers are not all customers, and the review rules miss words they were not written for.</li>
+    <li>No phone walk-through was used for this data project; the journey comes from reviews and the research notes.</li>
+    <li>The spike model was trained on three weeks of cells. On real logs it needs months of history and a seasonal baseline before it is trusted.</li>
+  </ul>
+
+  <h2>How I used AI</h2>
+  <p>Claude wrote the generator, the SQL, the model, the prototype and this report, and labelled the 40 reviews by reading them before writing the
+    review rules. What was checked: every number here against the query output, the three test scenarios (a quiet week, one bad hour, everyone recovering)
+    on Neon, and the prototype in a browser at desktop and phone width. The 40 labels have not had a second human read yet. One correction: the first spike rule (twice the 7-day mean) flagged
+    mostly noise from small counts and one customer retrying three times, so I changed it to count customers, not attempts, and to use a square-root
+    threshold; with that, the honest result is that the model trades precision for recall.</p>
+  <p class="note">Code, SQL and data: github.com/Aditya2705gupta/icici-bank-ltd-where-imobile-login-breaks-a-failure-fun</p>
 </body>
 </html>

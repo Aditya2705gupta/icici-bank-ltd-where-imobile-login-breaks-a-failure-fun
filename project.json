@@ -1,23 +1,35 @@
 {
-  "track": "REPLACE: product or data",
+  "track": "data",
   "teardown": "phone",
   "dataSource": {
-    "kind": "REPLACE: live, api, kaggle or synthetic",
-    "urls": [],
-    "why": ""
+    "kind": "live",
+    "urls": [
+      "https://itunes.apple.com/in/rss/customerreviews/page=1/id=375276006/sortby=mostrecent/json",
+      "https://itunes.apple.com/in/rss/customerreviews/page=1/id=6504402552/sortby=mostrecent/json",
+      "https://itunes.apple.com/in/rss/customerreviews/page=1/id=699582556/sortby=mostrecent/json",
+      "https://itunes.apple.com/lookup?id=375276006,6504402552,699582556&country=in"
+    ],
+    "why": "The 500 most recent public App Store (India) reviews each for iMobile, HDFC Bank and Axis Mobile, with rating, text, app version and date, used to find which login step customers say breaks."
   },
-  "title": "REPLACE: the outcome, not the tool",
-  "summary": "REPLACE: 2–3 sentences: the problem, what was built, the headline result",
-  "pitch": "REPLACE: one or two lines for the LinkedIn message, 40 words max",
-  "headlineMetric": "REPLACE: the one number, e.g. median refund wait 3.1 → 1.4 days",
+  "title": "Name the one iMobile login error behind a weekly dip, by step, hour and owner",
+  "summary": "Login and OTP failures are the loudest iMobile complaint, but from outside nobody can see which step breaks. I built a SQL and Python failure funnel on synthetic login data shaped by 1,500 public reviews, with owners, support cost and a next-day spike watchlist. In the sample week, login success fell 1.66 points and one error, SMS verification failing in the evening, explains 1.49 of them.",
+  "pitch": "I built a login failure funnel for iMobile: which step, hour and error lost this week's logins, who owns it, and what it costs support. In my synthetic sample one evening SMS error explains 90% of a weekly dip.",
+  "headlineMetric": "Login success 89.54% to 87.88% in one week; 1.49 of the 1.66 points from one error (synthetic sample)",
   "skills": [
     "SQL",
-    "Python"
+    "Python",
+    "pandas",
+    "scikit-learn",
+    "Tableau",
+    "Web scraping",
+    "Customer empathy",
+    "Product thinking",
+    "Business analysis"
   ],
   "intro": {
-    "problem": "REPLACE: what is broken today, one sentence",
-    "evidence": "REPLACE: the public evidence, one sentence",
-    "solution": "REPLACE: what this prototype does, one sentence",
-    "tryFirst": "REPLACE: the first thing to click or change"
+    "problem": "When iMobile login success dips, the team sees a lower number but not which step, hour or error caused it, and customers only see \"Something went wrong\".",
+    "evidence": "A 23 Oct 2026 snapshot found login and OTP failures the most reported iMobile bug theme, and in 1,500 recent App Store reviews about 1 in 5 negative reviews for iMobile, HDFC Bank and Axis Mobile describe a login problem.",
+    "solution": "A one-screen funnel on synthetic login data: drop-off by step, failures by hour and error type, each bucket with an owner, fix path and support cost, plus tomorrow's spike watchlist.",
+    "tryFirst": "Tap \"Verify mobile number\" in the phone, then flip to the ICICI Bank team view."
   }
 }

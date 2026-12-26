@@ -1,0 +1,4 @@
+app,app_id,name,seller,avg_rating,rating_count,current_version,version_released_at,fetched_at
+icici_imobile,375276006,"iMobile: Loan, Cards & Banking",ICICI Bank Ltd,4.76,1143995,33.0,2026-12-21T04:41:24Z,2026-12-25T23:56:48+00:00
+hdfc_bank,6504402552,HDFC Bank App: Banking & Cards,HDFC Bank Ltd,4.76,467846,11.1.0,2026-09-10T07:25:32Z,2026-12-25T23:56:48+00:00
+axis_mobile,699582556,Axis Bank Mobile Banking,Axis Bank Limited,4.79,368960,11.80,2026-12-02T09:38:25Z,2026-12-25T23:56:48+00:00
