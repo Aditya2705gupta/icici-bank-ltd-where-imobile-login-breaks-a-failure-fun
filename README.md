@@ -3,7 +3,7 @@
 An independent project on **ICICI Bank Ltd**, built with public information by Aditya Gupta, B.Tech, NSUT.
 It is not affiliated with or endorsed by ICICI Bank Ltd.
 
-**Live prototype:** {{LIVE_URL}}  ·  **Report:** [report/report.pdf](report/report.pdf)
+**Live prototype:** https://icici-bank-ltd-where-imobile-login.vercel.app  ·  **Report:** [report/report.pdf](report/report.pdf)
 
 > Synthetic login data, generated to match public facts and the failures public reviews describe. Findings are
 > illustrative, not the company's real numbers. The 1,500 App Store reviews are real.
